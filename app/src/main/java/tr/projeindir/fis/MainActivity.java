@@ -232,15 +232,32 @@ public final class MainActivity extends Activity {
     }
 
     private void paper(String content) {
-        TextView receipt = new TextView(this);
-        receipt.setText(content);
-        receipt.setTextColor(INK);
-        receipt.setTextSize(14);
-        receipt.setTypeface(Typeface.MONOSPACE);
-        receipt.setTextIsSelectable(true);
-        receipt.setPadding(dp(18), dp(20), dp(18), dp(20));
-        receipt.setBackground(surface(Color.WHITE, 16, LINE));
-        spaced(receipt, 0, 10);
+        int dots = settings().getInt("width", 384);
+        ThermalReceipt layout = new ThermalReceipt(content, dots);
+        LinearLayout mat = new LinearLayout(this);
+        mat.setGravity(Gravity.CENTER_HORIZONTAL);
+        mat.setPadding(dp(20), dp(20), dp(20), dp(20));
+        mat.setBackground(surface(0xff858480, 18, 0));
+        View receipt = new View(this) {
+            @Override protected void onMeasure(int widthSpec, int heightSpec) {
+                int width = Math.min(View.MeasureSpec.getSize(widthSpec), dp(dots == 384 ? 360 : 500));
+                setMeasuredDimension(width, (int) Math.ceil(layout.height() * (double) width / dots));
+            }
+
+            @Override protected void onDraw(android.graphics.Canvas canvas) {
+                super.onDraw(canvas);
+                canvas.save();
+                float scale = getWidth() / (float) dots;
+                canvas.scale(scale, scale);
+                layout.draw(canvas);
+                canvas.restore();
+            }
+        };
+        receipt.setBackground(surface(0xfffffdf7, 4, 0));
+        receipt.setContentDescription(content);
+        receipt.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_YES);
+        mat.addView(receipt, new LinearLayout.LayoutParams(-1, -2));
+        spaced(mat, 0, 10);
     }
 
     private void message(String title, String body) {

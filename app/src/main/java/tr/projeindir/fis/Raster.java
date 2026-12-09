@@ -3,28 +3,21 @@ package tr.projeindir.fis;
 import android.graphics.Bitmap;
 import android.graphics.Canvas;
 import android.graphics.Color;
-import android.text.Layout;
-import android.text.StaticLayout;
-import android.text.TextPaint;
 import java.io.ByteArrayOutputStream;
 
 final class Raster {
     static byte[] encode(String text, int width) {
-        TextPaint paint = new TextPaint(TextPaint.ANTI_ALIAS_FLAG);
-        paint.setColor(Color.BLACK);
-        paint.setTextSize(23);
-        StaticLayout layout = new StaticLayout(text, paint, width - 16,
-                Layout.Alignment.ALIGN_NORMAL, 1f, 4f, false);
+        ThermalReceipt layout = new ThermalReceipt(text, width);
         ByteArrayOutputStream output = new ByteArrayOutputStream();
         output.write(27);
         output.write(64);
-        for (int top = 0; top < layout.getHeight(); top += 128) {
-            int height = Math.min(128, layout.getHeight() - top);
+        for (int top = 0; top < layout.height(); top += 128) {
+            int height = Math.min(128, layout.height() - top);
             Bitmap bitmap = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888);
             Canvas canvas = new Canvas(bitmap);
             canvas.drawColor(Color.WHITE);
-            canvas.translate(8, -top);
-            layout.draw(canvas);
+            canvas.translate(0, -top);
+            layout.draw(canvas, top, top + height);
             int stride = width / 8;
             byte[] header = {29, 118, 48, 0, (byte) stride, (byte) (stride >> 8), (byte) height, 0};
             output.write(header, 0, header.length);
