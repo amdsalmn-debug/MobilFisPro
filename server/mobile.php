@@ -109,7 +109,11 @@ final class MobileApi
         if (!is_array($data)) {
             throw new DomainException('Geçersiz şirket bilgileri.', 400);
         }
-        $id = $data['id'] ?? '';
+        $id = $this->uuid($data['id'] ?? null);
+        $create = $data['create'] ?? false;
+        if (!is_bool($create)) {
+            throw new DomainException('Geçersiz şirket işlemi.', 400);
+        }
         $name = $this->field($data['name'] ?? null, 180, true);
         $address = $this->field($data['address'] ?? '', 500);
         $office = $this->field($data['tax_office'] ?? '', 120);
@@ -117,15 +121,18 @@ final class MobileApi
         if (!preg_match('/\A[0-9]{10}\z/', $number)) {
             throw new DomainException('VKN 10 haneli olmalıdır.', 400);
         }
-        if ($id === '') {
-            $hex = bin2hex(random_bytes(16));
-            $id = sprintf('%s-%s-4%s-a%s-%s', substr($hex, 0, 8), substr($hex, 8, 4),
-                substr($hex, 13, 3), substr($hex, 17, 3), substr($hex, 20, 12));
-            $insert = $this->query('INSERT INTO companies (name,address,tax_office,tax_number,owner,id)
-                SELECT ?,?,?,?,?,? WHERE (SELECT COUNT(*) FROM companies WHERE owner = ?) < 10000',
+        if ($create) {
+            $this->query('INSERT INTO companies (name,address,tax_office,tax_number,owner,id)
+                SELECT ?,?,?,?,?,? WHERE (SELECT COUNT(*) FROM companies WHERE owner = ?) < 10000
+                ON CONFLICT(owner,id) DO NOTHING',
                 [$name, $address, $office, $number, $this->owner, $id, $this->owner]);
-            if ($insert->rowCount() !== 1) {
+            $saved = $this->query('SELECT name,address,tax_office,tax_number FROM companies WHERE owner=? AND id=?',
+                [$this->owner, $id])->fetch(PDO::FETCH_ASSOC);
+            if (!$saved) {
                 throw new DomainException('10.000 şirket sınırına ulaşıldı.', 409);
+            }
+            if (array_values($saved) !== [$name, $address, $office, $number]) {
+                throw new DomainException('Şirket kimliği başka bilgilerle kaydedildi. Listeyi yenileyin.', 409);
             }
         } else {
             $this->query('UPDATE companies SET name=?, address=?, tax_office=?, tax_number=? WHERE owner=? AND id=?',
@@ -209,7 +216,7 @@ final class MobileApi
             $quantity = $this->scaled($item['quantity'] ?? null, 3, 999999999, 1);
             $rate = $this->scaled($item['vat'] ?? null, 2, 10000);
             $net = intdiv($price * $quantity + 500, 1000);
-            $vat = intdiv($net * $rate + 5000, 10000);
+            $vat = intdiv($net, 10000) * $rate + intdiv(($net % 10000) * $rate + 5000, 10000);
             $subtotal += $net;
             $taxes += $vat;
             $qty = str_replace('.', ',', $item['quantity']);

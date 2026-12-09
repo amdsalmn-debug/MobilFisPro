@@ -61,7 +61,7 @@ Her genişletilmiş istek mevcut `token` alanını taşır:
 
 | İşlem | Ek istek alanları | Başarılı yanıt |
 | --- | --- | --- |
-| `company_save` | `company` içinde `id` (yeni için boş), `name`, `address`, `tax_office`, 10 haneli `tax_number` | `company` |
+| `company_save` | `company` içinde `id` (UUID v4), boolean `create`, `name`, `address`, `tax_office`, 10 haneli `tax_number` | `company` |
 | `company_delete` | `id` | `deleted` |
 | `receipt_queue` | UUID v4 `id`, `company_id`, en fazla 100 `items` | `job` |
 | `receipt_history` | `offset` | `jobs`, `has_more` |

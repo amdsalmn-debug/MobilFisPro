@@ -30,7 +30,6 @@ import android.widget.ListView;
 import android.widget.ScrollView;
 import android.widget.TextView;
 import java.util.ArrayList;
-import java.util.Comparator;
 import java.util.LinkedHashMap;
 import java.util.UUID;
 import java.util.concurrent.ExecutorService;
@@ -72,7 +71,7 @@ public final class MainActivity extends Activity {
         LinearLayout frame = new LinearLayout(this);
         frame.setGravity(Gravity.CENTER_HORIZONTAL);
         frame.setBackgroundColor(BACKGROUND);
-        if (Build.VERSION.SDK_INT >= 35) {
+        if (Build.VERSION.SDK_INT >= 35 && getApplicationInfo().targetSdkVersion >= 35) {
             frame.setOnApplyWindowInsetsListener((view, insets) -> {
                 android.graphics.Insets safe = insets.getInsets(WindowInsets.Type.systemBars()
                         | WindowInsets.Type.displayCutout() | WindowInsets.Type.ime());
@@ -88,9 +87,9 @@ public final class MainActivity extends Activity {
             ScrollView view = new ScrollView(this);
             view.setFillViewport(true);
             view.addView(root);
-            frame.addView(view, new LinearLayout.LayoutParams(width, -1));
+            frame.addView(view, new LinearLayout.LayoutParams(width == getResources().getDisplayMetrics().widthPixels ? -1 : width, -1));
         } else {
-            frame.addView(root, new LinearLayout.LayoutParams(width, -1));
+            frame.addView(root, new LinearLayout.LayoutParams(width == getResources().getDisplayMetrics().widthPixels ? -1 : width, -1));
         }
         setContentView(frame);
         frame.requestApplyInsets();
@@ -311,13 +310,13 @@ public final class MainActivity extends Activity {
         EditText address = field("Adres", company.optString("address"), InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_MULTI_LINE, 500);
         EditText office = field("Vergi dairesi", company.optString("tax_office"), 120);
         EditText number = field("VKN", company.optString("tax_number"), InputType.TYPE_CLASS_NUMBER, 10);
-        String id = company.optString("id");
+        String id = existing == null ? UUID.randomUUID().toString() : company.optString("id");
         button("Kaydet", () -> {
             if (text(name).isEmpty() || !text(number).matches("[0-9]{10}")) {
                 message("Firma bilgilerini kontrol edin", "Firma adı ve 10 haneli VKN zorunludur.");
                 return;
             }
-            call(request("company_save", "company", json("id", id, "name", text(name), "address", text(address),
+            call(request("company_save", "company", json("id", id, "create", existing == null, "name", text(name), "address", text(address),
                     "tax_office", text(office), "tax_number", text(number))), saved -> {
                 saved.getJSONObject("company");
                 companies(select);
