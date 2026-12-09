@@ -42,11 +42,8 @@ final class ThermalReceipt {
         for (int i = 0; i < receipt.company.length; i++) {
             line(receipt.company[i], i == 0 ? 23 : 19, i == 0, Layout.Alignment.ALIGN_CENTER);
         }
-        y += 11;
-        line("BİLGİ FİŞİ", 24, true, Layout.Alignment.ALIGN_CENTER);
-        line("MALİ DEĞERİ YOKTUR", 18, false, Layout.Alignment.ALIGN_CENTER);
-        y += 19;
-        columns(receipt.date, "İŞLEM: " + receipt.reference.substring(0, 8).toUpperCase(java.util.Locale.ROOT), 19, false);
+        y += 20;
+        columns(receipt.date, "FİŞ NO: " + receipt.reference.substring(0, 8).toUpperCase(java.util.Locale.ROOT), 19, false);
         line("SAAT: " + receipt.time, 19, false, Layout.Alignment.ALIGN_NORMAL);
         y += 19;
         for (ReceiptText.Item item : receipt.items) {
@@ -74,11 +71,11 @@ final class ThermalReceipt {
         if (receipt.payment != null) columns(receipt.payment, receipt.total, 19, false);
         if (receipt.cashier != null) line("KASİYER: " + receipt.cashier, 18, false, Layout.Alignment.ALIGN_NORMAL);
         if (receipt.payment != null || receipt.cashier != null) y += 8;
-        line("TUTARLAR TL", 16, false, Layout.Alignment.ALIGN_NORMAL);
-        y += 16;
-        line("İŞLEM KİMLİĞİ", 15, true, Layout.Alignment.ALIGN_CENTER);
-        line(receipt.reference, 15, false, Layout.Alignment.ALIGN_CENTER);
-        y += 21;
+        y += 9;
+        columns("EKÜ NO: —", "Z NO: —", 18, false);
+        y += 12;
+        line("UYGULAMA KAYDI", 15, true, Layout.Alignment.ALIGN_CENTER);
+        y += 19;
     }
 
     int height() { return y; }

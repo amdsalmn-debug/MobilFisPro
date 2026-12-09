@@ -255,7 +255,10 @@ public final class MainActivity extends Activity {
             }
         };
         receipt.setBackground(surface(0xfffffdf7, 4, 0));
-        receipt.setContentDescription(content);
+        String legacyHeader = "BİLGİ FİŞİ\nMali değeri yoktur\n\n";
+        receipt.setContentDescription(content.startsWith(legacyHeader)
+                ? content.substring(legacyHeader.length()) + "\nEKÜ ve Z numaraları mevcut değil. Uygulama kaydı."
+                : content);
         receipt.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_YES);
         mat.addView(receipt, new LinearLayout.LayoutParams(-1, -2));
         spaced(mat, 0, 10);
