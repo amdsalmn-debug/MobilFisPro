@@ -68,7 +68,15 @@ public final class MainActivity extends Activity {
 
     private void page(String title, Runnable previous, boolean scroll) {
         back = previous;
-        LinearLayout frame = new LinearLayout(this);
+        LinearLayout frame = new LinearLayout(this) {
+            @Override protected void onMeasure(int widthSpec, int heightSpec) {
+                if (getChildCount() != 0) {
+                    int available = View.MeasureSpec.getSize(widthSpec) - getPaddingLeft() - getPaddingRight();
+                    getChildAt(0).getLayoutParams().width = Math.max(0, Math.min(dp(760), available));
+                }
+                super.onMeasure(widthSpec, heightSpec);
+            }
+        };
         frame.setGravity(Gravity.CENTER_HORIZONTAL);
         frame.setBackgroundColor(BACKGROUND);
         if (Build.VERSION.SDK_INT >= 35 && getApplicationInfo().targetSdkVersion >= 35) {
@@ -82,14 +90,13 @@ public final class MainActivity extends Activity {
         root = new LinearLayout(this);
         root.setOrientation(LinearLayout.VERTICAL);
         root.setPadding(dp(20), dp(18), dp(20), dp(24));
-        int width = Math.min(getResources().getDisplayMetrics().widthPixels, dp(760));
         if (scroll) {
             ScrollView view = new ScrollView(this);
             view.setFillViewport(true);
             view.addView(root);
-            frame.addView(view, new LinearLayout.LayoutParams(width == getResources().getDisplayMetrics().widthPixels ? -1 : width, -1));
+            frame.addView(view, new LinearLayout.LayoutParams(-1, -1));
         } else {
-            frame.addView(root, new LinearLayout.LayoutParams(width == getResources().getDisplayMetrics().widthPixels ? -1 : width, -1));
+            frame.addView(root, new LinearLayout.LayoutParams(-1, -1));
         }
         setContentView(frame);
         frame.requestApplyInsets();
@@ -121,6 +128,10 @@ public final class MainActivity extends Activity {
         EditText field = new EditText(this);
         field.setHint(hint);
         field.setInputType(type);
+        if (type == (InputType.TYPE_CLASS_NUMBER | InputType.TYPE_NUMBER_FLAG_DECIMAL)) {
+            field.setKeyListener(android.text.method.DigitsKeyListener.getInstance("0123456789,."));
+            field.setRawInputType(type);
+        }
         field.setFilters(new InputFilter[]{new InputFilter.LengthFilter(limit)});
         field.setText(value);
         root.addView(field, new LinearLayout.LayoutParams(-1, -2));
