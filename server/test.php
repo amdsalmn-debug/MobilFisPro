@@ -38,11 +38,12 @@ $company['name'] = 'Güncel Şirket';
 check($api->handle(['action' => 'company_save', 'company' => $company])['company']['name'] === 'Güncel Şirket');
 
 $id = 'c08040b5-1e15-40c2-bd51-079452624f84';
-$queue = ['action' => 'receipt_queue', 'id' => $id, 'company_id' => $company['id'],
+$queue = ['action' => 'receipt_queue', 'id' => $id, 'company_id' => $company['id'], 'payment' => 'cash',
     'items' => [['name' => 'Çağla', 'price' => '0.05', 'quantity' => '0.500', 'vat' => '20'],
         ['name' => 'Yüksek tutar', 'price' => '9999999.99', 'quantity' => '999999.999', 'vat' => '100']]];
 $job = $api->handle($queue)['job'];
 check(strpos($job['content'], 'KDV %20 · 0,04 TL') !== false);
+check(strpos($job['content'], "Ödeme: NAKİT\nKasiyer: user-1") !== false);
 check($job === $api->handle($queue)['job']);
 $queue['items'][0]['name'] = 'Değişti';
 denied($api, $queue, 409);

@@ -18,7 +18,7 @@ final class ReceiptText {
     private static final Pattern ITEM = Pattern.compile("(.+?)\\n(" + DECIMAL + ") × (" + DECIMAL
             + ") TL\\nKDV %(" + DECIMAL + ") · (" + DECIMAL + ") TL\\n", Pattern.DOTALL);
     private static final Pattern TOTALS = Pattern.compile("\\nAra toplam: (" + DECIMAL + ") TL\\nKDV: ("
-            + DECIMAL + ") TL\\nTOPLAM: (" + DECIMAL + ") TL\\z");
+            + DECIMAL + ") TL\\nTOPLAM: (" + DECIMAL + ") TL(?:\\nÖdeme: (NAKİT|KART))?(?:\\nKasiyer: ([^\\n]+))?\\z");
 
     static final class Item {
         final String name, quantity, unitPrice, rate, total;
@@ -32,7 +32,7 @@ final class ReceiptText {
     }
 
     final String[] company;
-    final String date, time, reference, subtotal, vat, total;
+    final String date, time, reference, subtotal, vat, total, payment, cashier;
     final List<Item> items;
 
     private ReceiptText(Matcher header, Matcher totals, List<Item> items) {
@@ -43,6 +43,8 @@ final class ReceiptText {
         subtotal = money(totals.group(1));
         vat = money(totals.group(2));
         total = money(totals.group(3));
+        payment = totals.group(4);
+        cashier = totals.group(5);
         this.items = items;
     }
 

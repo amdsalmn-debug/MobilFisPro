@@ -187,7 +187,12 @@ final class MobileApi
         if (!is_array($items) || count($items) < 1 || count($items) > 100) {
             throw new DomainException('Fişte 1 ile 100 arasında ürün olmalıdır.', 400);
         }
-        $hash = hash('sha256', json_encode([$companyId, $items], JSON_THROW_ON_ERROR));
+        $payment = $request['payment'] ?? '';
+        if (!in_array($payment, ['', 'cash', 'card'], true)) {
+            throw new DomainException('Geçersiz ödeme şekli.', 400);
+        }
+        $payload = $payment === '' ? [$companyId, $items] : [$companyId, $items, $payment];
+        $hash = hash('sha256', json_encode($payload, JSON_THROW_ON_ERROR));
         $existing = $this->query('SELECT payload_hash FROM jobs WHERE owner=? AND id=? AND test=0',
             [$this->owner, $id])->fetchColumn();
         if ($existing !== false) {
@@ -225,6 +230,10 @@ final class MobileApi
         }
         $content .= "\nAra toplam: " . $this->money($subtotal) . " TL\nKDV: " . $this->money($taxes)
             . " TL\nTOPLAM: " . $this->money($subtotal + $taxes) . ' TL';
+        if ($payment !== '') {
+            $content .= "\nÖdeme: " . ($payment === 'cash' ? 'NAKİT' : 'KART');
+        }
+        $content .= "\nKasiyer: " . str_replace(["\r", "\n"], '', $this->owner);
         $this->query("INSERT INTO jobs (owner,id,company,created_at,status,content,test,payload_hash)
             VALUES (?,?,?,?,'queued',?,0,?) ON CONFLICT(owner,id) DO NOTHING",
             [$this->owner, $id, $company['name'], $date->format('Y-m-d H:i:s'), $content, $hash]);

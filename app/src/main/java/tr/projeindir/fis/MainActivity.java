@@ -54,6 +54,7 @@ public final class MainActivity extends Activity {
     private Runnable pendingPermission;
     private boolean busy;
     private String token;
+    private String operator = "";
     private ScanCallback scanning;
 
     @Override public void onCreate(Bundle state) {
@@ -338,6 +339,7 @@ public final class MainActivity extends Activity {
                 String session = response.getString("token");
                 if (session.trim().isEmpty()) throw new IllegalStateException("Sunucu oturum anahtarı göndermedi.");
                 token = session;
+                operator = text(user);
                 password.setText("");
                 menu();
             });
@@ -501,14 +503,20 @@ public final class MainActivity extends Activity {
 
     private void preview(Receipt receipt, Runnable previous) {
         page("Fiş önizleme", () -> draft(receipt, previous), true);
-        String content = receipt.content();
-        paper(content);
+        paper(receipt.content(operator));
+        String choice = "cash".equals(receipt.payment) ? "Nakit" : "card".equals(receipt.payment) ? "Kart" : "Belirtilmedi";
+        button("Ödeme şekli · " + choice, () -> new AlertDialog.Builder(this)
+                .setTitle("Ödeme şeklini seçin")
+                .setItems(new String[]{"Belirtilmedi", "Nakit", "Kart"}, (dialog, selected) -> {
+                    receipt.payment = new String[]{"", "cash", "card"}[selected];
+                    preview(receipt, previous);
+                }).setNegativeButton("Vazgeç", null).show());
         primary("Baskı kuyruğuna ekle", () -> {
             JSONArray items = new JSONArray();
             for (Receipt.Line item : receipt.lines) items.put(json("name", item.name,
                     "price", item.price.toPlainString(), "quantity", item.qty.toPlainString(), "vat", item.rate.toPlainString()));
             call(request("receipt_queue", "id", receipt.id, "company_id", receipt.company.optString("id"),
-                    "items", items), response -> showJob(response.getJSONObject("job")));
+                    "items", items, "payment", receipt.payment), response -> showJob(response.getJSONObject("job")));
         });
     }
 

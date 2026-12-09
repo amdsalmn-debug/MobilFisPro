@@ -27,6 +27,13 @@ public class ReceiptTextTest {
         assertEquals("*1.255,00", receipt.total);
     }
 
+    @Test public void readsOptionalPaymentAndAuthenticatedCashier() {
+        ReceiptText receipt = ReceiptText.parse(CONTENT + "\nÖdeme: NAKİT\nKasiyer: operator");
+        assertNotNull(receipt);
+        assertEquals("NAKİT", receipt.payment);
+        assertEquals("operator", receipt.cashier);
+    }
+
     @Test public void acceptsWindowsNewlinesAndPreservesFallback() {
         assertNotNull(ReceiptText.parse(CONTENT.replace("\n", "\r\n")));
         assertNull(ReceiptText.parse("Mobil Fiş Pro\nBağlantı testi\nTürkçe: ÇĞİÖŞÜ"));

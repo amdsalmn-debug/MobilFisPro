@@ -13,6 +13,7 @@ final class Receipt {
     final String id = UUID.randomUUID().toString();
     final String date = new SimpleDateFormat("dd.MM.yyyy HH:mm:ss Z", TURKISH).format(new Date());
     final JSONObject company;
+    String payment = "";
     final ArrayList<Line> lines = new ArrayList<>();
 
     Receipt(JSONObject company) {
@@ -32,7 +33,7 @@ final class Receipt {
         }
     }
 
-    String content() {
+    String content(String operator) {
         StringBuilder out = new StringBuilder("BİLGİ FİŞİ\nMali değeri yoktur\n\n");
         out.append(company.optString("name")).append('\n');
         for (String key : new String[]{"address", "tax_office", "tax_number"}) {
@@ -52,9 +53,14 @@ final class Receipt {
                     .append(format(line.price)).append(" TL\nKDV %").append(format(line.rate))
                     .append(" · ").append(format(net.add(vat))).append(" TL\n");
         }
-        return out.append("\nAra toplam: ").append(format(subtotal)).append(" TL\nKDV: ")
+        out.append("\nAra toplam: ").append(format(subtotal)).append(" TL\nKDV: ")
                 .append(format(taxes)).append(" TL\nTOPLAM: ")
-                .append(format(subtotal.add(taxes))).append(" TL").toString();
+                .append(format(subtotal.add(taxes))).append(" TL");
+        if ("cash".equals(payment) || "card".equals(payment)) {
+            out.append("\nÖdeme: ").append("cash".equals(payment) ? "NAKİT" : "KART");
+        }
+        if (!operator.isEmpty()) out.append("\nKasiyer: ").append(operator);
+        return out.toString();
     }
 
     static String format(BigDecimal value) {

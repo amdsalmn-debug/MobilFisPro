@@ -2,7 +2,6 @@ package tr.projeindir.fis;
 
 import android.graphics.Canvas;
 import android.graphics.Color;
-import android.graphics.DashPathEffect;
 import android.graphics.Paint;
 import android.graphics.Typeface;
 import android.text.Layout;
@@ -33,7 +32,6 @@ final class ThermalReceipt {
         this.width = width;
         divider.setColor(Color.BLACK);
         divider.setStrokeWidth(2);
-        divider.setPathEffect(new DashPathEffect(new float[]{8, 7}, 0));
         ReceiptText receipt = ReceiptText.parse(content);
         if (receipt == null) {
             line(content, 20, false, Layout.Alignment.ALIGN_NORMAL);
@@ -73,6 +71,9 @@ final class ThermalReceipt {
         columns("KDV", receipt.vat, 28, true);
         columns("TOPLAM", receipt.total, 28, true);
         rule();
+        if (receipt.payment != null) columns(receipt.payment, receipt.total, 19, false);
+        if (receipt.cashier != null) line("KASİYER: " + receipt.cashier, 18, false, Layout.Alignment.ALIGN_NORMAL);
+        if (receipt.payment != null || receipt.cashier != null) y += 8;
         line("TUTARLAR TL", 16, false, Layout.Alignment.ALIGN_NORMAL);
         y += 16;
         line("İŞLEM KİMLİĞİ", 15, true, Layout.Alignment.ALIGN_CENTER);
@@ -89,7 +90,9 @@ final class ThermalReceipt {
             if (section.y + section.height < top) continue;
             if (section.y >= bottom) break;
             if (section.text == null) {
-                canvas.drawLine(MARGIN, section.y, width - MARGIN, section.y, divider);
+                for (int x = MARGIN; x < width - MARGIN; x += 15) {
+                    canvas.drawLine(x, section.y, Math.min(x + 8, width - MARGIN), section.y, divider);
+                }
             } else {
                 canvas.save();
                 canvas.translate(section.x, section.y);
