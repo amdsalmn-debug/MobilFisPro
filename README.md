@@ -63,13 +63,13 @@ Her genişletilmiş istek mevcut `token` alanını taşır:
 | --- | --- | --- |
 | `company_save` | `company` içinde `id` (UUID v4), boolean `create`, `name`, `address`, `tax_office`, 10 haneli `tax_number` | `company` |
 | `company_delete` | `id` | `deleted` |
-| `receipt_queue` | UUID v4 `id`, `company_id`, en fazla 100 `items`, isteğe bağlı `payment` (`cash` veya `card`) | `job` |
+| `receipt_queue` | UUID v4 `id`, `company_id`, en fazla 100 `items`, isteğe bağlı `payment` (`cash` veya `card`), isteğe bağlı `manual_eku` ve `manual_z` (en fazla 12 rakam) | `job` |
 | `receipt_history` | `offset` | `jobs`, `has_more` |
 | `receipt_get` | `id` | `job` |
 | `print_claim` | `id`, boolean `test`, MAC `printer`, 384 veya 576 `width` | `authorized`, `id`, tek kullanımlık `grant` |
 | `print_finish` | `id`, `grant`, `status` (`sent` veya `unknown`) | `status` |
 
-Ürün satırı `name` ve ondalık noktalı metin olarak `price`, `quantity`, `vat` taşır. Sunucu hesapları ve fiş içeriğini şirket kaydından üretir, tarihini İstanbul saatine göre ekler. Ödeme seçimi bilgi fişinde görüntülenir. Kasiyer doğrulanmış hesaptan alınır. Mali cihaz bilgileri kabul edilmez.
+Ürün satırı `name` ve ondalık noktalı metin olarak `price`, `quantity`, `vat` taşır. Sunucu hesapları ve fiş içeriğini şirket kaydından üretir, tarihini İstanbul saatine göre ekler. Ödeme seçimi bilgi fişinde görüntülenir. Kasiyer doğrulanmış hesaptan alınır. Manuel EKÜ ve Z referansları fişte manuel olarak işaretlenir. Mali cihaz sayaç değerleri yetkili cihaz entegrasyonu gerektirir.
 
 Aynı fiş kimliğiyle aynı kuyruğa alma isteği güvenle yinelenebilir. Sunucu yalnızca bir isteğin `queued` durumunu `claimed` yapmasına izin verir. Aktarım başlamadan önce HTTPS onayı zorunludur. Ağ, uygulama veya yazıcı kesintisinde `claimed` ve `unknown` kayıtları otomatik yeniden basılmaz. `sent` kaydı aktarımı ifade eder. Termal kağıt çıktısı yazıcı üzerinde kontrol edilir. Yetkili mali cihaz entegrasyonu eklenirse cihazdan alınan bilgiler sunucu tarafından doğrulanmalı ve saklanmalıdır.
 

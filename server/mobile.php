@@ -192,6 +192,16 @@ final class MobileApi
             throw new DomainException('Geçersiz ödeme şekli.', 400);
         }
         $payload = $payment === '' ? [$companyId, $items] : [$companyId, $items, $payment];
+        $manualEku = $request['manual_eku'] ?? '';
+        $manualZ = $request['manual_z'] ?? '';
+        foreach ([$manualEku, $manualZ] as $reference) {
+            if (!is_string($reference) || !preg_match('/\A[0-9]{0,12}\z/', $reference)) {
+                throw new DomainException('Manuel EKÜ ve Z alanlarına en fazla 12 rakam girin.', 400);
+            }
+        }
+        if ($manualEku !== '' || $manualZ !== '') {
+            $payload[] = ['manual_eku' => $manualEku, 'manual_z' => $manualZ];
+        }
         $hash = hash('sha256', json_encode($payload, JSON_THROW_ON_ERROR));
         $existing = $this->query('SELECT payload_hash FROM jobs WHERE owner=? AND id=? AND test=0',
             [$this->owner, $id])->fetchColumn();
@@ -234,6 +244,8 @@ final class MobileApi
             $content .= "\nÖdeme: " . ($payment === 'cash' ? 'NAKİT' : 'KART');
         }
         $content .= "\nKasiyer: " . str_replace(["\r", "\n"], '', $this->owner);
+        if ($manualEku !== '') $content .= "\nEKÜ (manuel): " . $manualEku;
+        if ($manualZ !== '') $content .= "\nZ (manuel): " . $manualZ;
         $this->query("INSERT INTO jobs (owner,id,company,created_at,status,content,test,payload_hash)
             VALUES (?,?,?,?,'queued',?,0,?) ON CONFLICT(owner,id) DO NOTHING",
             [$this->owner, $id, $company['name'], $date->format('Y-m-d H:i:s'), $content, $hash]);

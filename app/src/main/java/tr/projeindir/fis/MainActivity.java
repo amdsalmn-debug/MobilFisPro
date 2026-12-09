@@ -257,7 +257,7 @@ public final class MainActivity extends Activity {
         receipt.setBackground(surface(0xfffffdf7, 4, 0));
         String legacyHeader = "BİLGİ FİŞİ\nMali değeri yoktur\n\n";
         receipt.setContentDescription(content.startsWith(legacyHeader)
-                ? content.substring(legacyHeader.length()) + "\nEKÜ ve Z numaraları mevcut değil. Uygulama kaydı."
+                ? content.substring(legacyHeader.length()) + "\nUygulama kaydı."
                 : content);
         receipt.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_YES);
         mat.addView(receipt, new LinearLayout.LayoutParams(-1, -2));
@@ -514,13 +514,44 @@ public final class MainActivity extends Activity {
                     receipt.payment = new String[]{"", "cash", "card"}[selected];
                     preview(receipt, previous);
                 }).setNegativeButton("Vazgeç", null).show());
+        button("EKÜ ve Z referansları", () -> manualReferences(receipt, previous));
         primary("Baskı kuyruğuna ekle", () -> {
             JSONArray items = new JSONArray();
             for (Receipt.Line item : receipt.lines) items.put(json("name", item.name,
                     "price", item.price.toPlainString(), "quantity", item.qty.toPlainString(), "vat", item.rate.toPlainString()));
             call(request("receipt_queue", "id", receipt.id, "company_id", receipt.company.optString("id"),
-                    "items", items, "payment", receipt.payment), response -> showJob(response.getJSONObject("job")));
+                    "items", items, "payment", receipt.payment, "manual_eku", receipt.manualEku, "manual_z", receipt.manualZ), response -> showJob(response.getJSONObject("job")));
         });
+    }
+
+    private void manualReferences(Receipt receipt, Runnable previous) {
+        LinearLayout fields = new LinearLayout(this);
+        fields.setOrientation(LinearLayout.VERTICAL);
+        fields.setPadding(dp(24), dp(8), dp(24), 0);
+        EditText eku = new EditText(this);
+        eku.setHint("EKÜ NO · manuel");
+        EditText z = new EditText(this);
+        z.setHint("Z NO · manuel");
+        for (EditText field : new EditText[]{eku, z}) {
+            field.setInputType(InputType.TYPE_CLASS_NUMBER);
+            field.setFilters(new InputFilter[]{new InputFilter.LengthFilter(12)});
+            fields.addView(field);
+        }
+        eku.setText(receipt.manualEku);
+        z.setText(receipt.manualZ);
+        AlertDialog dialog = new AlertDialog.Builder(this).setTitle("Manuel fiş referansları")
+                .setView(fields).setNegativeButton("Vazgeç", null).setPositiveButton("Kaydet", null).create();
+        dialog.setOnShowListener(ignored -> dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(view -> {
+            String ekuValue = text(eku);
+            String zValue = text(z);
+            if (!ekuValue.matches("[0-9]{0,12}")) { eku.setError("En fazla 12 rakam girin."); return; }
+            if (!zValue.matches("[0-9]{0,12}")) { z.setError("En fazla 12 rakam girin."); return; }
+            receipt.manualEku = ekuValue;
+            receipt.manualZ = zValue;
+            dialog.dismiss();
+            preview(receipt, previous);
+        }));
+        dialog.show();
     }
 
     private void history() {

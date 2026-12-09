@@ -14,6 +14,8 @@ final class Receipt {
     final String date = new SimpleDateFormat("dd.MM.yyyy HH:mm:ss Z", TURKISH).format(new Date());
     final JSONObject company;
     String payment = "";
+    String manualEku = "";
+    String manualZ = "";
     final ArrayList<Line> lines = new ArrayList<>();
 
     Receipt(JSONObject company) {
@@ -60,6 +62,8 @@ final class Receipt {
             out.append("\nÖdeme: ").append("cash".equals(payment) ? "NAKİT" : "KART");
         }
         if (!operator.isEmpty()) out.append("\nKasiyer: ").append(operator);
+        if (!manualEku.isEmpty()) out.append("\nEKÜ (manuel): ").append(manualEku);
+        if (!manualZ.isEmpty()) out.append("\nZ (manuel): ").append(manualZ);
         return out.toString();
     }
 

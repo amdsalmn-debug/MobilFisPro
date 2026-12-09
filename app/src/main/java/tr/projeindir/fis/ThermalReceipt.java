@@ -72,7 +72,11 @@ final class ThermalReceipt {
         if (receipt.cashier != null) line("KASİYER: " + receipt.cashier, 18, false, Layout.Alignment.ALIGN_NORMAL);
         if (receipt.payment != null || receipt.cashier != null) y += 8;
         y += 9;
-        columns("EKÜ NO: —", "Z NO: —", 18, false);
+        columns("EKÜ NO: " + (receipt.manualEku == null ? "—" : receipt.manualEku),
+                "Z NO: " + (receipt.manualZ == null ? "—" : receipt.manualZ), 18, false);
+        if (receipt.manualEku != null || receipt.manualZ != null) {
+            line("MANUEL REFERANS", 15, false, Layout.Alignment.ALIGN_CENTER);
+        }
         y += 12;
         line("UYGULAMA KAYDI", 15, true, Layout.Alignment.ALIGN_CENTER);
         y += 19;

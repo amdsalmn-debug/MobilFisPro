@@ -34,6 +34,13 @@ public class ReceiptTextTest {
         assertEquals("operator", receipt.cashier);
     }
 
+    @Test public void preservesManuallyEnteredReferences() {
+        ReceiptText receipt = ReceiptText.parse(CONTENT + "\nEKÜ (manuel): 0001\nZ (manuel): 1854");
+        assertNotNull(receipt);
+        assertEquals("0001", receipt.manualEku);
+        assertEquals("1854", receipt.manualZ);
+    }
+
     @Test public void acceptsWindowsNewlinesAndPreservesFallback() {
         assertNotNull(ReceiptText.parse(CONTENT.replace("\n", "\r\n")));
         assertNull(ReceiptText.parse("Mobil Fiş Pro\nBağlantı testi\nTürkçe: ÇĞİÖŞÜ"));
