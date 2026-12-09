@@ -12,6 +12,9 @@ import android.content.Intent;
 import android.content.pm.PackageManager;
 import android.graphics.Color;
 import android.graphics.Typeface;
+import android.graphics.drawable.GradientDrawable;
+import android.graphics.drawable.RippleDrawable;
+import android.content.res.ColorStateList;
 import android.os.Build;
 import android.os.Bundle;
 import android.os.Handler;
@@ -39,9 +42,12 @@ import org.json.JSONObject;
 
 public final class MainActivity extends Activity {
     private static final ExecutorService WORK = Executors.newSingleThreadExecutor();
-    private static final int INK = 0xff182e38;
-    private static final int ACCENT = 0xff096552;
-    private static final int BACKGROUND = 0xfff2f7f5;
+    private static final int INK = 0xff16332f;
+    private static final int ACCENT = 0xff08705b;
+    private static final int BACKGROUND = 0xfff2f6f4;
+    private static final int MUTED = 0xff506961;
+    private static final int LINE = 0xffd1dfd9;
+    private static final int MINT = 0xffe1eee8;
     private final Handler handler = new Handler();
     private LinearLayout root;
     private Runnable back;
@@ -100,11 +106,34 @@ public final class MainActivity extends Activity {
         }
         setContentView(frame);
         frame.requestApplyInsets();
-        if (previous != null) button("‹ Geri", previous);
+        if (previous != null) {
+            Button up = actionButton("‹  Geri", previous, false);
+            root.addView(up, new LinearLayout.LayoutParams(-2, -2));
+        }
         TextView heading = label(title);
-        heading.setTextSize(29);
-        heading.setTypeface(Typeface.DEFAULT, Typeface.BOLD);
-        heading.setPadding(0, dp(8), 0, dp(14));
+        heading.setTextSize(34);
+        heading.setLetterSpacing(-0.035f);
+        heading.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
+        heading.setPadding(0, dp(14), 0, dp(20));
+        if (Build.VERSION.SDK_INT >= 28) heading.setAccessibilityHeading(true);
+    }
+
+    private GradientDrawable surface(int fill, int radius, int stroke) {
+        GradientDrawable shape = new GradientDrawable();
+        shape.setColor(fill);
+        shape.setCornerRadius(dp(radius));
+        if (stroke != 0) shape.setStroke(dp(1), stroke);
+        return shape;
+    }
+
+    private RippleDrawable ripple(int fill, int radius, int stroke) {
+        return new RippleDrawable(ColorStateList.valueOf(0x2808705b), surface(fill, radius, stroke), null);
+    }
+
+    private void spaced(View view, int top, int bottom) {
+        LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(-1, -2);
+        params.setMargins(0, dp(top), 0, dp(bottom));
+        root.addView(view, params);
     }
 
     @Override public void onBackPressed() {
@@ -124,9 +153,20 @@ public final class MainActivity extends Activity {
     }
 
     private EditText field(String hint, String value, int type, int limit) {
-        label(hint);
+        TextView name = label(hint);
+        name.setTextSize(14);
+        name.setTextColor(MUTED);
+        name.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
         EditText field = new EditText(this);
-        field.setHint(hint);
+        field.setId(View.generateViewId());
+        name.setLabelFor(field.getId());
+        field.setTextColor(INK);
+        field.setTextSize(16);
+        field.setBackground(surface(Color.WHITE, 12, LINE));
+        field.setPadding(dp(14), dp(12), dp(14), dp(12));
+        field.setMinHeight(dp(52));
+        field.setOnFocusChangeListener((v, focused) ->
+                field.setBackground(surface(Color.WHITE, 12, focused ? ACCENT : LINE)));
         field.setInputType(type);
         if (type == (InputType.TYPE_CLASS_NUMBER | InputType.TYPE_NUMBER_FLAG_DECIMAL)) {
             field.setKeyListener(android.text.method.DigitsKeyListener.getInstance("0123456789,."));
@@ -134,7 +174,7 @@ public final class MainActivity extends Activity {
         }
         field.setFilters(new InputFilter[]{new InputFilter.LengthFilter(limit)});
         field.setText(value);
-        root.addView(field, new LinearLayout.LayoutParams(-1, -2));
+        spaced(field, 0, 10);
         return field;
     }
 
@@ -142,17 +182,65 @@ public final class MainActivity extends Activity {
         return field(hint, value, InputType.TYPE_CLASS_TEXT, limit);
     }
 
-    private void button(String title, Runnable action) {
+    private Button actionButton(String title, Runnable action, boolean primary) {
         Button button = new Button(this);
         button.setAllCaps(false);
         button.setText(title);
-        button.setTextColor(Color.WHITE);
-        button.setBackgroundTintList(android.content.res.ColorStateList.valueOf(ACCENT));
+        button.setTextColor(primary ? Color.WHITE : ACCENT);
+        button.setTextSize(15);
+        button.setLetterSpacing(0);
+        button.setBackground(ripple(primary ? ACCENT : Color.WHITE, 12, primary ? 0 : LINE));
         button.setMinimumHeight(dp(48));
-        root.addView(button, new LinearLayout.LayoutParams(-1, -2));
+        button.setPadding(dp(16), dp(10), dp(16), dp(10));
         button.setOnClickListener(v -> {
             if (!busy) action.run();
         });
+        return button;
+    }
+
+    private void button(String title, Runnable action) {
+        spaced(actionButton(title, action, false), 5, 5);
+    }
+
+    private void primary(String title, Runnable action) {
+        spaced(actionButton(title, action, true), 10, 7);
+    }
+
+    private void tile(String title, String detail, Runnable action, boolean featured) {
+        LinearLayout tile = new LinearLayout(this);
+        tile.setOrientation(LinearLayout.VERTICAL);
+        tile.setBackground(ripple(featured ? INK : Color.WHITE, 18, featured ? 0 : LINE));
+        tile.setPadding(dp(19), dp(17), dp(19), dp(17));
+        tile.setFocusable(true);
+        tile.setContentDescription(title + ". " + detail);
+        TextView heading = new TextView(this);
+        heading.setText(title + "  ›");
+        heading.setTextSize(19);
+        heading.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
+        heading.setTextColor(featured ? Color.WHITE : INK);
+        TextView caption = new TextView(this);
+        caption.setText(detail);
+        caption.setTextSize(14);
+        caption.setTextColor(featured ? 0xffbbded2 : MUTED);
+        caption.setPadding(0, dp(4), 0, 0);
+        heading.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
+        caption.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
+        tile.addView(heading);
+        tile.addView(caption);
+        tile.setOnClickListener(v -> { if (!busy) action.run(); });
+        spaced(tile, 0, 10);
+    }
+
+    private void paper(String content) {
+        TextView receipt = new TextView(this);
+        receipt.setText(content);
+        receipt.setTextColor(INK);
+        receipt.setTextSize(14);
+        receipt.setTypeface(Typeface.MONOSPACE);
+        receipt.setTextIsSelectable(true);
+        receipt.setPadding(dp(18), dp(20), dp(18), dp(20));
+        receipt.setBackground(surface(Color.WHITE, 16, LINE));
+        spaced(receipt, 0, 10);
     }
 
     private void message(String title, String body) {
@@ -219,10 +307,12 @@ public final class MainActivity extends Activity {
     private void login() {
         token = null;
         page("Mobil Fiş Pro", null, true);
-        label("Şirketlerinizi yönetin ve bilgi fişi hazırlayın.");
+        TextView introduction = label("Hesabınıza giriş yapın");
+        introduction.setTextColor(MUTED);
+        introduction.setPadding(0, 0, 0, dp(14));
         EditText user = field("Kullanıcı adı", "", 100);
         EditText password = field("Şifre", "", InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_PASSWORD, 256);
-        button("Giriş yap", () -> {
+        primary("Giriş yap", () -> {
             if (text(user).isEmpty() || password.length() == 0) {
                 message("Bilgileri girin", "Kullanıcı adı ve şifre zorunludur.");
                 return;
@@ -239,10 +329,10 @@ public final class MainActivity extends Activity {
 
     private void menu() {
         page("Ana menü", null, true);
-        button("Bilgi fişi oluştur", () -> companies(true));
-        button("Şirketler", () -> companies(false));
-        button("Fiş geçmişi ve baskı kuyruğu", this::history);
-        button("Yazıcı ayarları", this::printers);
+        tile("Bilgi fişi oluştur", "Şirket seçip ürünleri ekleyin", () -> companies(true), true);
+        tile("Şirketler", "Firma bilgileri, adres ve VKN", () -> companies(false), false);
+        tile("Fiş geçmişi", "Kayıtlı fişler ve baskı kuyruğu", this::history, false);
+        tile("Yazıcı ayarları", "Bağlantı, kağıt genişliği ve test baskısı", this::printers, false);
         button("Oturumu kapat", this::login);
     }
 
@@ -283,6 +373,10 @@ public final class MainActivity extends Activity {
         root.addView(list, new LinearLayout.LayoutParams(-1, 0, 1));
         ArrayList<Company> filtered = new ArrayList<>();
         ArrayAdapter<String> adapter = new ArrayAdapter<>(this, android.R.layout.simple_list_item_1, new ArrayList<>());
+        list.setBackground(surface(Color.WHITE, 12, LINE));
+        list.setDivider(new android.graphics.drawable.ColorDrawable(MINT));
+        list.setDividerHeight(dp(1));
+        list.setPadding(dp(8), 0, dp(8), 0);
         list.setAdapter(adapter);
         Runnable filter = () -> {
             String key = searchKey(text(query));
@@ -322,7 +416,7 @@ public final class MainActivity extends Activity {
         EditText office = field("Vergi dairesi", company.optString("tax_office"), 120);
         EditText number = field("VKN", company.optString("tax_number"), InputType.TYPE_CLASS_NUMBER, 10);
         String id = existing == null ? UUID.randomUUID().toString() : company.optString("id");
-        button("Kaydet", () -> {
+        primary("Kaydet", () -> {
             if (text(name).isEmpty() || !text(number).matches("[0-9]{10}")) {
                 message("Firma bilgilerini kontrol edin", "Firma adı ve 10 haneli VKN zorunludur.");
                 return;
@@ -359,7 +453,7 @@ public final class MainActivity extends Activity {
                     () -> line(receipt, index, previous));
         }
         if (receipt.lines.isEmpty()) label("Önizleme için en az bir ürün ekleyin.");
-        else button("Fişi önizle", () -> preview(receipt, previous));
+        else primary("Fişi önizle", () -> preview(receipt, previous));
     }
 
     private void line(Receipt receipt, int index, Runnable previous) {
@@ -374,7 +468,7 @@ public final class MainActivity extends Activity {
         EditText price = field("KDV hariç birim fiyat (TL)", item == null ? "" : item.price.toPlainString(), decimal, 14);
         EditText qty = field("Miktar", item == null ? "1" : item.qty.toPlainString(), decimal, 14);
         EditText vat = field("KDV oranı (%)", item == null ? "" : item.rate.toPlainString(), decimal, 6);
-        button("Ürünü kaydet", () -> {
+        primary("Ürünü kaydet", () -> {
             try {
                 Receipt.Line replacement = new Receipt.Line(text(name), text(price), text(qty), text(vat));
                 if (index < 0) receipt.lines.add(replacement);
@@ -391,8 +485,8 @@ public final class MainActivity extends Activity {
     private void preview(Receipt receipt, Runnable previous) {
         page("Fiş önizleme", () -> draft(receipt, previous), true);
         String content = receipt.content();
-        label(content).setTextIsSelectable(true);
-        button("Baskı kuyruğuna ekle", () -> {
+        paper(content);
+        primary("Baskı kuyruğuna ekle", () -> {
             JSONArray items = new JSONArray();
             for (Receipt.Line item : receipt.lines) items.put(json("name", item.name,
                     "price", item.price.toPlainString(), "quantity", item.qty.toPlainString(), "vat", item.rate.toPlainString()));
@@ -435,9 +529,9 @@ public final class MainActivity extends Activity {
     private void showJob(JSONObject job) {
         page("Bilgi fişi", this::history, true);
         label(status(job.optString("status")));
-        label(job.optString("content")).setTextIsSelectable(true);
+        paper(job.optString("content"));
         if ("queued".equals(job.optString("status"))) {
-            button("Seçili yazıcıya gönder", () -> print(job.optString("id"), job.optString("content"), false));
+            primary("Seçili yazıcıya gönder", () -> print(job.optString("id"), job.optString("content"), false));
         }
         button("Ana menü", this::menu);
     }
